@@ -1,9 +1,6 @@
 apply plugin: 'maven-publish'
 apply plugin: 'signing'
 
-ext["signing.keyId"] = ''
-ext["signing.password"] = ''
-ext["signing.secretKeyRingFile"] = ''
 ext["ossrhUsername"] = ''
 ext["ossrhPassword"] = ''
 
@@ -48,6 +45,17 @@ def getRepositoryUsername() {
 def getRepositoryPassword() {
     return hasProperty('ossrhPassword') ? ossrhPassword : (hasProperty('NEXUS_PASSWORD') ? NEXUS_PASSWORD : '')
 }
+
+def nonEmptyProp(String name) {
+    def value = findProperty(name)
+    if (value == null && ext.has(name)) {
+        value = ext[name]
+    }
+    return value != null && !value.toString().trim().isEmpty()
+}
+
+// Empty signing.secretKeyRingFile='' makes Sign.onlyIf crash with "path may not be null or empty string".
+def hasSigningCredentials = nonEmptyProp('signing.keyId') && nonEmptyProp('signing.secretKeyRingFile')
 
 afterEvaluate {
     publishing {
@@ -133,14 +141,18 @@ afterEvaluate {
             }
         }
     }
-    signing {
-        // Skip signing on JitPack / local installs (no GPG keys available there).
-        required {
+    // Only register Sign tasks when a real keyring is configured. Calling sign() with an
+    // empty secretKeyRingFile makes Gradle fail evaluating the task onlyIf predicate.
+    if (hasSigningCredentials &&
             System.getenv('JITPACK') == null &&
-                    !version.toString().contains('SNAPSHOT') &&
-                    !project.hasProperty('LOCAL') &&
-                    ext['signing.keyId']
+            !project.hasProperty('LOCAL') &&
+            !version.toString().contains('SNAPSHOT')) {
+        signing {
+            required { true }
+            sign publishing.publications.release
         }
-        sign publishing.publications.release
+    } else {
+        tasks.withType(Sign).configureEach { enabled = false }
+        println "Skipping Maven publication signing (no GPG credentials / JitPack / LOCAL / SNAPSHOT)"
     }
 }
