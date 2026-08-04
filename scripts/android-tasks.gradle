@@ -25,6 +25,4 @@ afterEvaluate { project ->
         }
     }
 
-    artifacts.add('archives', androidJavadocsJar)
-    artifacts.add('archives', androidSourcesJar)
 }
