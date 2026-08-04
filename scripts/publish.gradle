@@ -25,6 +25,10 @@ if (secretPropsFile.exists()) {
 version = VERSION_NAME
 group = GROUP
 
+static def localMavenRepo() {
+    'file://' + new File(System.getProperty('user.home'), '.m2/repository').absolutePath
+}
+
 def getReleaseRepositoryUrl() {
     return hasProperty('LOCAL') ? localMavenRepo()
             : hasProperty('RELEASE_REPOSITORY_URL') ? RELEASE_REPOSITORY_URL
@@ -130,6 +134,13 @@ afterEvaluate {
         }
     }
     signing {
+        // Skip signing on JitPack / local installs (no GPG keys available there).
+        required {
+            System.getenv('JITPACK') == null &&
+                    !version.toString().contains('SNAPSHOT') &&
+                    !project.hasProperty('LOCAL') &&
+                    ext['signing.keyId']
+        }
         sign publishing.publications.release
     }
 }

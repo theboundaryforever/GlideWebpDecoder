@@ -23,7 +23,8 @@ else ifeq ($(TARGET_ARCH_ABI), x86_64)
     LOCAL_LDFLAGS += -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384
 endif
 
-LOCAL_STATIC_LIBRARIES += c++_static
+# APP_STL := c++_static in Application.mk already links libc++.
+# Do not list c++_static here — NDK r23+ no longer exposes it as a module.
 LOCAL_SHARED_LIBRARIES += webp
 
 include $(BUILD_SHARED_LIBRARY)
